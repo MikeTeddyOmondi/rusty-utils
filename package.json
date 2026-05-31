@@ -1,6 +1,6 @@
 {
   "name": "@locci/rusty-utils",
-  "version": "1.0.0-beta.4",
+  "version": "1.0.0-beta.5",
   "description": "Rust-inspired error handling and functional utilities for TypeScript",
   "main": "dist/index.js",
   "type": "module",
@@ -15,12 +15,12 @@
     "./result": {
       "import": "./dist/result.esm.js",
       "require": "./dist/result.js",
-      "types": "./dist/result.d.ts"
+      "types": "./dist/result/index.d.ts"
     },
     "./option": {
       "import": "./dist/option.esm.js",
       "require": "./dist/option.js",
-      "types": "./dist/option.d.ts"
+      "types": "./dist/option/index.d.ts"
     }
   },
   "files": [
@@ -29,14 +29,14 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "rollup -c --bundleConfigAsCjs",
-    "test": "jest",
-    "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage",
-    "lint": "eslint src/**/*.ts --ignore-pattern src/__tests__",
+    "build": "rm -rf dist && rolldown -c && tsc --emitDeclarationOnly --declarationMap false",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint src/**/*.ts",
     "lint:fix": "eslint src/**/*.ts --fix",
     "type-check": "tsc --noEmit",
-    "dev": "rollup -c -w",
+    "dev": "rolldown -c -w",
     "prepublishOnly": "npm run build && npm run test",
     "clean": "rm -rf dist"
   },
@@ -60,16 +60,14 @@
   },
   "homepage": "https://github.com/MikeTeddyOmondi/rusty-utils#readme",
   "devDependencies": {
-    "@types/jest": "^29.5.12",
     "@typescript-eslint/eslint-plugin": "^8.44.0",
     "@typescript-eslint/parser": "^8.44.0",
+    "@vitest/coverage-v8": "^3.2.0",
     "eslint": "^8.56.0",
-    "jest": "^29.7.0",
-    "rollup": "^4.12.0",
-    "rollup-plugin-typescript2": "^0.36.0",
-    "ts-jest": "^29.1.2",
+    "rolldown": "^1.0.3",
     "ts-node": "^10.9.2",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "vitest": "^3.2.0"
   },
   "engines": {
     "node": ">=18.0.0"

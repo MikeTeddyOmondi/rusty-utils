@@ -1,89 +1,127 @@
 /**
- * Functional programming utilities inspired by Rust and functional languages
+ * Functional programming utilities inspired by Rust and functional languages.
+ *
+ * Where a direct Rust equivalent exists it is noted in the JSDoc.
  */
+
+import { Option, some, none } from '../option/index.js';
+
+// ─── pipe ────────────────────────────────────────────────────────────────────
 
 /**
- * Function composition - applies functions from right to left
+ * Applies functions from **left to right**, threading the value through each.
+ * Fully typed for up to 9 steps.
+ *
+ * **Rust (approximate):** no built-in; resembles method-chaining on iterators.
+ *
+ * @example
+ * const result = pipe(
+ *   [1, 2, 3],
+ *   arr => arr.filter(n => n > 1),  // number[]
+ *   arr => arr.map(n => n * 2),     // number[]
+ *   arr => arr.join(', ')           // string  ← TypeScript infers this
+ * );
  */
-export const compose = <T>(...functions: Array<(arg: T) => T>) =>
-  (value: T): T => functions.reduceRight((acc, fn) => fn(acc), value);
+export function pipe<A>(value: A): A;
+export function pipe<A, B>(value: A, f1: (a: A) => B): B;
+export function pipe<A, B, C>(value: A, f1: (a: A) => B, f2: (b: B) => C): C;
+export function pipe<A, B, C, D>(value: A, f1: (a: A) => B, f2: (b: B) => C, f3: (c: C) => D): D;
+export function pipe<A, B, C, D, E>(value: A, f1: (a: A) => B, f2: (b: B) => C, f3: (c: C) => D, f4: (d: D) => E): E;
+export function pipe<A, B, C, D, E, F>(value: A, f1: (a: A) => B, f2: (b: B) => C, f3: (c: C) => D, f4: (d: D) => E, f5: (e: E) => F): F;
+export function pipe<A, B, C, D, E, F, G>(value: A, f1: (a: A) => B, f2: (b: B) => C, f3: (c: C) => D, f4: (d: D) => E, f5: (e: E) => F, f6: (f: F) => G): G;
+export function pipe<A, B, C, D, E, F, G, H>(value: A, f1: (a: A) => B, f2: (b: B) => C, f3: (c: C) => D, f4: (d: D) => E, f5: (e: E) => F, f6: (f: F) => G, f7: (g: G) => H): H;
+export function pipe<A, B, C, D, E, F, G, H, I>(value: A, f1: (a: A) => B, f2: (b: B) => C, f3: (c: C) => D, f4: (d: D) => E, f5: (e: E) => F, f6: (f: F) => G, f7: (g: G) => H, f8: (h: H) => I): I;
+export function pipe<A, B, C, D, E, F, G, H, I, J>(value: A, f1: (a: A) => B, f2: (b: B) => C, f3: (c: C) => D, f4: (d: D) => E, f5: (e: E) => F, f6: (f: F) => G, f7: (g: G) => H, f8: (h: H) => I, f9: (i: I) => J): J;
+export function pipe(value: unknown, ...fns: Array<(x: unknown) => unknown>): unknown {
+  return fns.reduce((acc, fn) => fn(acc), value);
+}
+
+// ─── compose ─────────────────────────────────────────────────────────────────
 
 /**
- * Pipe function - applies functions from left to right
- * Supports type evolution through the pipeline
- * Works with any data structure with proper type inference
+ * Applies functions from **right to left** (mathematical composition).
+ * Fully typed for up to 5 steps.
+ *
+ * @example
+ * const process = compose(
+ *   (n: number) => n.toFixed(2),  // applied last  → string
+ *   (n: number) => n * 1.1,       // applied first → number
+ * );
+ * process(100); // "110.00"
  */
-export const pipe = <T>(value: T, ...functions: Array<(arg: T) => T>): T =>
-  functions.reduce((acc, fn) => fn(acc), value);
+export function compose<A, B>(f1: (a: A) => B): (a: A) => B;
+export function compose<A, B, C>(f2: (b: B) => C, f1: (a: A) => B): (a: A) => C;
+export function compose<A, B, C, D>(f3: (c: C) => D, f2: (b: B) => C, f1: (a: A) => B): (a: A) => D;
+export function compose<A, B, C, D, E>(f4: (d: D) => E, f3: (c: C) => D, f2: (b: B) => C, f1: (a: A) => B): (a: A) => E;
+export function compose<A, B, C, D, E, F>(f5: (e: E) => F, f4: (d: D) => E, f3: (c: C) => D, f2: (b: B) => C, f1: (a: A) => B): (a: A) => F;
+export function compose(...fns: Array<(x: unknown) => unknown>) {
+  return (value: unknown) => fns.reduceRight((acc, fn) => fn(acc), value);
+}
 
-// export const pipe: {
-//   <T>(value: T): T;
-//   <T, A>(value: T, f1: (arg: T) => A): A;
-//   <T, A, B>(value: T, f1: (arg: T) => A, f2: (arg: A) => B): B;
-//   <T, A, B, C>(value: T, f1: (arg: T) => A, f2: (arg: A) => B, f3: (arg: A) => C): C;
-//   // Add more overloads as needed for additional functions
-//   <T>(value: T, ...functions: Array<(arg: any) => any>): unknown;
-// } = <T>(value: T, ...functions: Array<(arg: any) => any>): unknown =>
-//   functions.reduce((acc, fn) => fn(acc), value);
-
-// export const pipe = <T, U>(
-//   value: T,
-//   ...functions: Array<(arg: any) => any>
-// ): U => functions.reduce((acc, fn) => fn(acc), value) as U;
+// ─── Currying ─────────────────────────────────────────────────────────────────
 
 /**
- * Curry a binary function
+ * Curries a binary function.
+ *
+ * **Rust (approximate):** `|a| move |b| f(a, b)`
  */
-export const curry2 = <T, U, V>(fn: (a: T, b: U) => V) =>
-  (a: T) => (b: U) => fn(a, b);
+export const curry2 = <A, B, C>(fn: (a: A, b: B) => C) =>
+  (a: A) => (b: B): C => fn(a, b);
 
 /**
- * Curry a ternary function
+ * Curries a ternary function.
+ *
+ * **Rust (approximate):** `|a| move |b| move |c| f(a, b, c)`
  */
-export const curry3 = <T, U, V, W>(fn: (a: T, b: U, c: V) => W) =>
-  (a: T) => (b: U) => (c: V) => fn(a, b, c);
+export const curry3 = <A, B, C, D>(fn: (a: A, b: B, c: C) => D) =>
+  (a: A) => (b: B) => (c: C): D => fn(a, b, c);
 
 /**
- * Partial application helper
+ * Partially applies a function with the given arguments.
  */
-export const partial = <T extends any[], U>(
+export const partial = <T extends unknown[], U>(
   fn: (...args: T) => U,
   ...partialArgs: Partial<T>
-) => (...remainingArgs: any[]): U => 
+) => (...remainingArgs: unknown[]): U =>
   fn(...([...partialArgs, ...remainingArgs] as T));
 
+// ─── Basic combinators ────────────────────────────────────────────────────────
+
 /**
- * Identity function - returns its argument unchanged
+ * Returns its argument unchanged.
+ *
+ * **Rust:** `std::convert::identity`
  */
 export const identity = <T>(value: T): T => value;
 
 /**
- * Constant function - always returns the same value
+ * Returns a function that always returns `value`.
+ *
+ * **Rust (approximate):** `|_| constant_value`
  */
 export const constant = <T>(value: T) => (): T => value;
 
 /**
- * Flip the arguments of a binary function
+ * Swaps the arguments of a binary function.
+ *
+ * **Rust (approximate):** `|b, a| fn(a, b)`
  */
-export const flip = <T, U, V>(fn: (a: T, b: U) => V) =>
-  (b: U, a: T): V => fn(a, b);
+export const flip = <A, B, C>(fn: (a: A, b: B) => C) =>
+  (b: B, a: A): C => fn(a, b);
+
+// ─── Performance helpers ──────────────────────────────────────────────────────
 
 /**
- * Creates a memoized version of a function
+ * Returns a memoized version of `fn`, caching results by serialised arguments.
  */
-export const memoize = <T extends any[], U>(
+export const memoize = <T extends unknown[], U>(
   fn: (...args: T) => U,
   keyFn: (...args: T) => string = (...args) => JSON.stringify(args)
 ): ((...args: T) => U) => {
   const cache = new Map<string, U>();
-  
   return (...args: T): U => {
     const key = keyFn(...args);
-    
-    if (cache.has(key)) {
-      return cache.get(key)!;
-    }
-    
+    if (cache.has(key)) return cache.get(key)!;
     const result = fn(...args);
     cache.set(key, result);
     return result;
@@ -91,107 +129,57 @@ export const memoize = <T extends any[], U>(
 };
 
 /**
- * Debounce a function - delay execution until after delay milliseconds
+ * Returns a debounced version of `fn` that delays invocation by `delay` ms.
  */
-export const debounce = <T extends any[]>(
+export const debounce = <T extends unknown[]>(
   fn: (...args: T) => void,
   delay: number
 ): ((...args: T) => void) => {
-  let timeoutId: NodeJS.Timeout;
-  
+  let id: ReturnType<typeof setTimeout>;
   return (...args: T): void => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), delay);
+    clearTimeout(id);
+    id = setTimeout(() => fn(...args), delay);
   };
 };
 
 /**
- * Throttle a function - limit execution to once per interval
+ * Returns a throttled version of `fn`, invokable at most once per `interval` ms.
  */
-export const throttle = <T extends any[]>(
+export const throttle = <T extends unknown[]>(
   fn: (...args: T) => void,
   interval: number
 ): ((...args: T) => void) => {
-  let lastCall = 0;
-  
+  let last = 0;
   return (...args: T): void => {
     const now = Date.now();
-    if (now - lastCall >= interval) {
-      lastCall = now;
+    if (now - last >= interval) {
+      last = now;
       fn(...args);
     }
   };
 };
 
-/**
- * Creates a predicate function for filtering arrays
- */
+// ─── Array helpers ────────────────────────────────────────────────────────────
+
+/** Returns a filter function bound to a predicate. */
 export const createFilter = <T>(predicate: (item: T) => boolean) =>
-  (items: T[]): T[] => items.filter(predicate);
+  (items: readonly T[]): T[] => items.filter(predicate);
 
-/**
- * Creates a mapper function for transforming arrays
- */
+/** Returns a mapper function bound to a transform. */
 export const createMapper = <T, U>(transform: (item: T) => U) =>
-  (items: T[]): U[] => items.map(transform);
+  (items: readonly T[]): U[] => items.map(transform);
+
+/** Returns a reducer function bound to a reducer and initial value. */
+export const createReducer = <T, U>(reducer: (acc: U, item: T) => U, initial: U) =>
+  (items: readonly T[]): U => items.reduce(reducer, initial);
 
 /**
- * Creates a reducer function
+ * Splits `array` into chunks of `size`.
+ *
+ * **Rust:** `slice.chunks(size)`
  */
-export const createReducer = <T, U>(
-  reducer: (acc: U, item: T) => U,
-  initialValue: U
-) => (items: T[]): U => items.reduce(reducer, initialValue);
-
-/**
- * Safe array access that returns an Option
- */
-import { Option, some, none } from '../option/index.js';
-
-export const safeGet = <T>(array: T[], index: number): Option<T> => {
-  return index >= 0 && index < array.length ? some(array[index]) : none;
-};
-
-/**
- * Safe object property access that returns an Option
- */
-export const safeProp = <T, K extends keyof T>(obj: T, key: K): Option<T[K]> => {
-  return obj[key] !== undefined ? some(obj[key]) : none;
-};
-
-/**
- * Try to parse JSON safely
- */
-export const safeJsonParse = <T = any>(json: string): Option<T> => {
-  try {
-    return some(JSON.parse(json));
-  } catch {
-    return none;
-  }
-};
-
-/**
- * Range function similar to Python's range
- */
-export const range = (start: number, end?: number, step = 1): number[] => {
-  if (end === undefined) {
-    end = start;
-    start = 0;
-  }
-  
-  const result: number[] = [];
-  for (let i = start; i < end; i += step) {
-    result.push(i);
-  }
-  return result;
-};
-
-/**
- * Chunk an array into smaller arrays of specified size
- */
-export const chunk = <T>(array: T[], size: number): T[][] => {
+export const chunk = <T>(array: readonly T[], size: number): T[][] => {
   if (size <= 0) return [];
-  
   const chunks: T[][] = [];
   for (let i = 0; i < array.length; i += size) {
     chunks.push(array.slice(i, i + size));
@@ -200,70 +188,113 @@ export const chunk = <T>(array: T[], size: number): T[][] => {
 };
 
 /**
- * Group array elements by a key function
+ * Groups array elements by the key returned by `keyFn`.
+ *
+ * **Rust (approximate):** fold into `HashMap`
  */
-export const groupBy = <T, K extends string | number | symbol>(
-  array: T[],
+export const groupBy = <T, K extends PropertyKey>(
+  array: readonly T[],
   keyFn: (item: T) => K
-): Record<K, T[]> => {
-  return array.reduce((groups, item) => {
+): Record<K, T[]> =>
+  array.reduce((groups, item) => {
     const key = keyFn(item);
-    (groups[key] = groups[key] || []).push(item);
+    (groups[key] = groups[key] ?? []).push(item);
     return groups;
   }, {} as Record<K, T[]>);
-};
 
 /**
- * Get unique elements from an array
+ * Returns an array with duplicate values removed.
+ *
+ * **Rust:** `items.iter().collect::<HashSet<_>>()`
  */
-export const unique = <T>(array: T[]): T[] => [...new Set(array)];
+export const unique = <T>(array: readonly T[]): T[] => [...new Set(array)];
 
 /**
- * Get unique elements by a key function
+ * Returns an array with duplicates removed, comparing by `keyFn`.
  */
-export const uniqueBy = <T, K>(array: T[], keyFn: (item: T) => K): T[] => {
+export const uniqueBy = <T, K>(array: readonly T[], keyFn: (item: T) => K): T[] => {
   const seen = new Set<K>();
   return array.filter(item => {
     const key = keyFn(item);
-    if (seen.has(key)) {
-      return false;
-    }
+    if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
 };
 
 /**
- * Zip two arrays together
+ * Zips two arrays into an array of tuples, stopping at the shorter length.
+ *
+ * **Rust:** `a.iter().zip(b.iter())`
  */
-export const zip = <T, U>(arr1: T[], arr2: U[]): Array<[T, U]> => {
-  const length = Math.min(arr1.length, arr2.length);
+export const zip = <T, U>(a: readonly T[], b: readonly U[]): Array<[T, U]> => {
+  const len = Math.min(a.length, b.length);
   const result: Array<[T, U]> = [];
-  
-  for (let i = 0; i < length; i++) {
-    result.push([arr1[i], arr2[i]]);
-  }
-  
+  for (let i = 0; i < len; i++) result.push([a[i], b[i]]);
   return result;
 };
 
 /**
- * Partition an array into two arrays based on a predicate
+ * Partitions an array into `[truthy[], falsy[]]` based on `predicate`.
+ *
+ * **Rust:** `iter.partition(|v| predicate(v))`
  */
 export const partition = <T>(
-  array: T[],
+  array: readonly T[],
   predicate: (item: T) => boolean
 ): [T[], T[]] => {
   const truthy: T[] = [];
   const falsy: T[] = [];
-  
   for (const item of array) {
-    if (predicate(item)) {
-      truthy.push(item);
-    } else {
-      falsy.push(item);
-    }
+    (predicate(item) ? truthy : falsy).push(item);
   }
-  
   return [truthy, falsy];
+};
+
+/**
+ * Generates a range of numbers.
+ *
+ * **Rust:** `(start..end).step_by(step).collect::<Vec<_>>()`
+ */
+export const range = (start: number, end?: number, step = 1): number[] => {
+  if (end === undefined) { end = start; start = 0; }
+  const result: number[] = [];
+  for (let i = start; i < end; i += step) result.push(i);
+  return result;
+};
+
+// ─── Safe accessors ───────────────────────────────────────────────────────────
+
+/**
+ * Returns `Some(array[index])` or `None` if out of bounds.
+ *
+ * **Rust:** `slice.get(index)` → `Option<&T>`
+ */
+export const safeGet = <T>(array: readonly T[], index: number): Option<T> =>
+  index >= 0 && index < array.length ? some(array[index]) : none;
+
+/**
+ * Returns `Some(obj[key])` or `None` if the property is `null`/`undefined`.
+ *
+ * **Rust (approximate):** `map.get(&key)` → `Option<&V>`
+ */
+export const safeProp = <T, K extends keyof T>(
+  obj: T,
+  key: K
+): Option<NonNullable<T[K]>> => {
+  const v = obj[key];
+  return v != null ? some(v as NonNullable<T[K]>) : none;
+};
+
+/**
+ * Parses a JSON string, returning `Some(parsed)` or `None` on failure.
+ *
+ * **Rust (approximate):** `serde_json::from_str(&s).ok()` → `Option<T>`
+ */
+export const safeJsonParse = <T = unknown>(json: string): Option<T> => {
+  try {
+    return some(JSON.parse(json) as T);
+  } catch {
+    return none;
+  }
 };

@@ -41,8 +41,8 @@ Replace try-catch blocks and error-prone nullable returns with expressive, type-
 import {
   ok,
   err,
-  andThenResult,
-  matchResult,
+  andThen,
+  match,
   Result,
 } from "@locci/rusty-utils";
 
@@ -67,15 +67,15 @@ const validateAge = (age: number): Result<number, ValidationError> => {
 
 // Chain operations safely
 const createUser = (email: string, age: number) =>
-  andThenResult(validateEmail(email), (validEmail) =>
-    andThenResult(validateAge(age), (validAge) =>
+  andThen(validateEmail(email), (validEmail) =>
+    andThen(validateAge(age), (validAge) =>
       ok({ email: validEmail, age: validAge })
     )
   );
 
 // Handle results with pattern matching
 const handleResult = (result: Result<User, ValidationError>) =>
-  matchResult(result, {
+  match(result, {
     ok: (user) => `Created user: ${user.email}`,
     err: (error) => {
       switch (error.type) {
@@ -97,7 +97,7 @@ console.log(handleResult(result)); // "Created user: john@example.com"
 Handle nullable values without null/undefined errors:
 
 ```typescript
-import { some, none, Option, mapOption, andThenOption, unwrapOrOption } from "@locci/rusty-utils";
+import { some, none, Option, map, andThen, unwrapOr } from "@locci/rusty-utils";
 
 interface User {
   id: string;
@@ -118,15 +118,15 @@ const findUser = (id: string): Option<User> => {
 
 // Chain operations safely
 const getUserEmail = (id: string): Option<string> =>
-  andThenOption(findUser(id), (user) => (user.email ? some(user.email) : none));
+  andThen(findUser(id), (user) => (user.email ? some(user.email) : none));
 
 // Transform values safely
 const getEmailDomain = (id: string): Option<string> =>
-  mapOption(getUserEmail(id), (email) => email.split("@")[1]);
+  map(getUserEmail(id), (email) => email.split("@")[1]);
 
 // Provide defaults
 const displayEmail = (id: string): string =>
-  unwrapOrOption(getUserEmail(id), "No email provided");
+  unwrapOr(getUserEmail(id), "No email provided");
 
 console.log(displayEmail("1")); // "alice@example.com"
 console.log(displayEmail("2")); // "No email provided"
@@ -148,77 +148,120 @@ const users: User[] = [
   { id: "2", name: "Bob" },
 ];
 
-// Data transformation pipelines
+// Data transformation pipelines — fully typed at each step
 const processUsers = (users: User[]) =>
   pipe(
     users,
-    (users) => users.filter((u) => u.age >= 18),
-    (users) => users.map((u) => ({ ...u, isAdult: true })),
-    (users) => groupBy(users, (u) => u.department)
+    (us) => us.filter((u) => u.email !== undefined),
+    (us) => us.map((u) => ({ ...u, domain: u.email!.split("@")[1] })),
+    (us) => groupBy(us, (u) => u.domain)
   );
 
 // Function composition
 const addTax = (rate: number) => (price: number) => price * (1 + rate);
-const formatCurrency = (amount: number) => amount.toFixed(2) as unknown as number;
+const formatCurrency = (amount: number) => `$${amount.toFixed(2)}`;
 const calculateTotal = compose(formatCurrency, addTax(0.1));
 
 console.log(calculateTotal(100)); // "$110.00"
 
 // Performance optimizations
-const expensiveCalculation = memoize((x: number) => {
-  // Some expensive operation
-  return x * x * x;
-});
+const expensiveCalculation = memoize((x: number) => x * x * x);
 
-const debouncedSave = debounce((data: any) => {
+const debouncedSave = debounce((data: unknown) => {
   // Save to database
 }, 300);
 ```
 
 ## 📚 API Reference
 
-### Result<T, E>
+### Result\<T, E\>
 
-| Function                    | Description                |
-| --------------------------- | -------------------------- |
-| `ok(value)`                 | Create a successful Result |
-| `err(error)`                | Create a failed Result     |
-| `isOk(result)`              | Type guard for Ok results  |
-| `isErr(result)`             | Type guard for Err results |
-| `map(result, fn)`           | Transform Ok value         |
-| `mapErr(result, fn)`        | Transform Err value        |
-| `andThen(result, fn)`       | Chain Result operations    |
-| `orElse(result, fn)`        | Handle Err cases           |
-| `match(result, patterns)`   | Pattern matching           |
-| `unwrapOr(result, default)` | Get value or default       |
-| `tryCatch(fn)`              | Wrap throwing function     |
+| Function | Description |
+| --- | --- |
+| `ok(value)` | Create a successful Result |
+| `err(error)` | Create a failed Result |
+| `isOk(result)` | Type guard for Ok results |
+| `isErr(result)` | Type guard for Err results |
+| `map(result, fn)` | Transform Ok value |
+| `mapErr(result, fn)` | Transform Err value |
+| `andThen(result, fn)` | Chain Result operations |
+| `orElse(result, fn)` | Handle Err with alternative Result |
+| `match(result, patterns)` | Pattern match Ok/Err |
+| `unwrap(result)` | Get Ok value or throw |
+| `unwrapOr(result, default)` | Get Ok value or default |
+| `unwrapOrElse(result, fn)` | Get Ok value or compute default |
+| `expect(result, msg)` | Get Ok value or throw with message |
+| `filter(result, pred, errFn)` | Keep Ok only if predicate holds |
+| `combine(results)` | Collect `Result[]` → `Result<T[], E>` |
+| `tryCatch(fn)` | Wrap throwing function into Result |
+| `tryCatchAsync(fn)` | Async version of tryCatch |
+| `mapAsync(result, fn)` | Async map over Ok value |
+| `andThenAsync(result, fn)` | Async andThen |
+| `combineAsync(results)` | Async combine |
 
-### Option<T>
+Prefixed aliases (`Result_map`, `Result_andThen`, …) and the `ResultUtils` namespace are also exported for use when Result and Option utilities are imported together.
 
-| Function                    | Description                 |
-| --------------------------- | --------------------------- |
-| `some(value)`               | Create an Option with value |
-| `none`                      | Represents no value         |
-| `isSome(option)`            | Type guard for Some         |
-| `isNone(option)`            | Type guard for None         |
-| `fromNullable(value)`       | Create from nullable        |
-| `map(option, fn)`           | Transform Some value        |
-| `andThen(option, fn)`       | Chain Option operations     |
-| `filter(option, predicate)` | Filter based on predicate   |
-| `unwrapOr(option, default)` | Get value or default        |
+### Option\<T\>
+
+| Function | Description |
+| --- | --- |
+| `some(value)` | Create an Option with value |
+| `none` | Represents no value |
+| `isSome(option)` | Type guard for Some |
+| `isNone(option)` | Type guard for None |
+| `fromNullable(value)` | Create from nullable value |
+| `toNullable(option)` | Extract value or null |
+| `toUndefined(option)` | Extract value or undefined |
+| `map(option, fn)` | Transform Some value |
+| `andThen(option, fn)` | Chain Option operations |
+| `orElse(option, fn)` | Provide alternative Option |
+| `filter(option, pred)` | Keep Some only if predicate holds |
+| `match(option, patterns)` | Pattern match Some/None |
+| `unwrap(option)` | Get Some value or throw |
+| `unwrapOr(option, default)` | Get Some value or default |
+| `unwrapOrElse(option, fn)` | Get Some value or compute default |
+| `expect(option, msg)` | Get Some value or throw with message |
+| `combine(options)` | Collect `Option[]` → `Option<T[]>` |
+| `findSome(options)` | First Some in an array |
+| `collectSome(options)` | All Some values from an array |
+| `map2(o1, o2, fn)` | Combine two Options |
+| `map3(o1, o2, o3, fn)` | Combine three Options |
+| `mapAsync(option, fn)` | Async map |
+| `andThenAsync(option, fn)` | Async andThen |
+| `combineAsync(options)` | Async combine |
+
+Prefixed aliases (`Option_map`, `Option_andThen`, …) and the `OptionUtils` namespace are also exported.
 
 ### Functional Utilities
 
-| Function                 | Description                        |
-| ------------------------ | ---------------------------------- |
-| `pipe(value, ...fns)`    | Left-to-right function composition |
-| `compose(...fns)`        | Right-to-left function composition |
-| `memoize(fn)`            | Cache function results             |
-| `debounce(fn, delay)`    | Delay function execution           |
-| `throttle(fn, interval)` | Limit function call rate           |
-| `groupBy(array, keyFn)`  | Group array elements               |
-| `chunk(array, size)`     | Split array into chunks            |
-| `unique(array)`          | Remove duplicates                  |
+| Function | Description |
+| --- | --- |
+| `pipe(value, ...fns)` | Left-to-right composition (typed up to 9 steps) |
+| `compose(...fns)` | Right-to-left composition (typed up to 5 steps) |
+| `curry2(fn)` | Curry a binary function |
+| `curry3(fn)` | Curry a ternary function |
+| `partial(fn, ...args)` | Partial application |
+| `identity(value)` | Returns argument unchanged |
+| `constant(value)` | Returns a function that always returns value |
+| `flip(fn)` | Swap arguments of a binary function |
+| `memoize(fn)` | Cache function results |
+| `debounce(fn, delay)` | Delay function execution |
+| `throttle(fn, interval)` | Limit function call rate |
+| `safeGet(array, index)` | Array access returning Option |
+| `safeProp(obj, key)` | Property access returning Option |
+| `safeJsonParse(json)` | JSON.parse returning Option |
+| `groupBy(array, keyFn)` | Group array elements by key |
+| `chunk(array, size)` | Split array into chunks |
+| `unique(array)` | Remove duplicates |
+| `uniqueBy(array, keyFn)` | Remove duplicates by key |
+| `zip(a, b)` | Zip two arrays into tuples |
+| `partition(array, pred)` | Split array into [truthy, falsy] |
+| `range(start, end?, step?)` | Generate number range |
+| `createFilter(pred)` | Reusable filter function |
+| `createMapper(fn)` | Reusable map function |
+| `createReducer(fn, init)` | Reusable reduce function |
+
+The `FnUtils` namespace is also exported for direct access: `FnUtils.pipe`, `FnUtils.groupBy`, etc.
 
 ## 🏗️ Integration Examples
 
@@ -226,12 +269,12 @@ const debouncedSave = debounce((data: any) => {
 
 ```typescript
 import express from "express";
-import { tryCatchAsync, matchResult } from "@locci/rusty-utils";
+import { tryCatchAsync, match } from "@locci/rusty-utils";
 
 app.get("/users/:id", async (req, res) => {
   const result = await tryCatchAsync(() => userService.findById(req.params.id));
 
-  const response = matchResult(result, {
+  match(result, {
     ok: (user) => res.json(user),
     err: (error) => res.status(404).json({ error: error.message }),
   });
@@ -242,15 +285,15 @@ app.get("/users/:id", async (req, res) => {
 
 ```typescript
 import { Injectable } from "@nestjs/common";
-import { Result, ok, err, andThenResult } from "@locci/rusty-utils";
+import { Result, ok, err, andThen } from "@locci/rusty-utils";
 
 @Injectable()
 export class UserService {
   async createUser(
     data: CreateUserDto
   ): Promise<Result<User, ValidationError>> {
-    return andThenResult(this.validateInput(data), (validData) =>
-      andThenResult(this.checkEmailExists(validData.email), () =>
+    return andThen(this.validateInput(data), (validData) =>
+      andThen(this.checkEmailExists(validData.email), () =>
         this.saveUser(validData)
       )
     );
@@ -262,14 +305,14 @@ export class UserService {
 
 ```typescript
 import React from "react";
-import { Option, matchOption } from "@locci/rusty-utils";
+import { Option, match } from "@locci/rusty-utils";
 
 interface Props {
   user: Option<User>;
 }
 
 const UserProfile: React.FC<Props> = ({ user }) => {
-  return matchOption(user, {
+  return match(user, {
     some: (u) => (
       <div>
         <h1>{u.name}</h1>

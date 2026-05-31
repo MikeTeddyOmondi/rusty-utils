@@ -1,3 +1,4 @@
+import { describe, test, expect, vi } from 'vitest';
 import {
   ok,
   err,
@@ -9,7 +10,7 @@ import {
   match,
   combine,
   tryCatch
-} from '../result/index.js';
+} from '../src/result/index.js';
 
 describe('Result Type', () => {
   describe('constructors and type guards', () => {
@@ -32,7 +33,7 @@ describe('Result Type', () => {
     test('maps Ok value', () => {
       const result = ok(5);
       const mapped = map(result, x => x * 2);
-      
+
       expect(isOk(mapped)).toBe(true);
       if (isOk(mapped)) {
         expect(mapped.value).toBe(10);
@@ -42,7 +43,7 @@ describe('Result Type', () => {
     test('does not map Err value', () => {
       const result = err('error');
       const mapped = map(result, x => x as number * 2);
-      
+
       expect(isErr(mapped)).toBe(true);
       if (isErr(mapped)) {
         expect(mapped.error).toBe('error');
@@ -54,7 +55,7 @@ describe('Result Type', () => {
     test('chains Ok values', () => {
       const result = ok(5);
       const chained = andThen(result, x => ok(x.toString()));
-      
+
       expect(isOk(chained)).toBe(true);
       if (isOk(chained)) {
         expect(chained.value).toBe('5');
@@ -64,7 +65,7 @@ describe('Result Type', () => {
     test('stops chain on Err', () => {
       const result = ok(5);
       const chained = andThen(result, () => err('chain error'));
-      
+
       expect(isErr(chained)).toBe(true);
       if (isErr(chained)) {
         expect(chained.error).toBe('chain error');
@@ -73,9 +74,9 @@ describe('Result Type', () => {
 
     test('does not execute function on Err', () => {
       const result = err('original error');
-      const fn = jest.fn();
+      const fn = vi.fn();
       const chained = andThen(result, fn);
-      
+
       expect(fn).not.toHaveBeenCalled();
       expect(isErr(chained)).toBe(true);
     });
@@ -100,7 +101,7 @@ describe('Result Type', () => {
         ok: x => `success: ${x}`,
         err: e => `error: ${e}`
       });
-      
+
       expect(matched).toBe('success: 42');
     });
 
@@ -110,7 +111,7 @@ describe('Result Type', () => {
         ok: x => `success: ${x}`,
         err: e => `error: ${e}`
       });
-      
+
       expect(matched).toBe('error: failed');
     });
   });
@@ -119,7 +120,7 @@ describe('Result Type', () => {
     test('combines all Ok results', () => {
       const results = [ok(1), ok(2), ok(3)];
       const combined = combine(results);
-      
+
       expect(isOk(combined)).toBe(true);
       if (isOk(combined)) {
         expect(combined.value).toEqual([1, 2, 3]);
@@ -129,7 +130,7 @@ describe('Result Type', () => {
     test('returns first Err when any result is Err', () => {
       const results = [ok(1), err('error'), ok(3)];
       const combined = combine(results);
-      
+
       expect(isErr(combined)).toBe(true);
       if (isErr(combined)) {
         expect(combined.error).toBe('error');
@@ -140,7 +141,7 @@ describe('Result Type', () => {
   describe('tryCatch', () => {
     test('returns Ok for successful function', () => {
       const result = tryCatch(() => 42);
-      
+
       expect(isOk(result)).toBe(true);
       if (isOk(result)) {
         expect(result.value).toBe(42);
@@ -151,7 +152,7 @@ describe('Result Type', () => {
       const result = tryCatch(() => {
         throw new Error('test error');
       });
-      
+
       expect(isErr(result)).toBe(true);
       if (isErr(result)) {
         expect(result.error).toBeInstanceOf(Error);
@@ -165,7 +166,7 @@ describe('Result Type', () => {
         },
         (error) => `Custom: ${(error as Error).message}`
       );
-      
+
       expect(isErr(result)).toBe(true);
       if (isErr(result)) {
         expect(result.error).toBe('Custom: test error');
@@ -195,7 +196,7 @@ describe('Result Type', () => {
 
     test('creates valid user', () => {
       const result = createUser('1', 'test@example.com', 25);
-      
+
       expect(isOk(result)).toBe(true);
       if (isOk(result)) {
         expect(result.value).toEqual({
@@ -208,7 +209,7 @@ describe('Result Type', () => {
 
     test('fails with invalid email', () => {
       const result = createUser('1', 'invalid-email', 25);
-      
+
       expect(isErr(result)).toBe(true);
       if (isErr(result)) {
         expect(result.error).toBe('Invalid email');
@@ -217,7 +218,7 @@ describe('Result Type', () => {
 
     test('fails with invalid age', () => {
       const result = createUser('1', 'test@example.com', 16);
-      
+
       expect(isErr(result)).toBe(true);
       if (isErr(result)) {
         expect(result.error).toBe('Must be at least 18');

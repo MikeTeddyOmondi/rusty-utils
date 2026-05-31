@@ -1,3 +1,4 @@
+import { describe, test, expect, vi } from 'vitest';
 import {
   some,
   none,
@@ -11,7 +12,7 @@ import {
   match,
   combine,
   filter
-} from '../option/index.js';
+} from '../src/option/index.js';
 
 describe('Option Type', () => {
   describe('constructors and type guards', () => {
@@ -63,7 +64,7 @@ describe('Option Type', () => {
     test('maps Some value', () => {
       const option = some(5);
       const mapped = map(option, x => x * 2);
-      
+
       expect(isSome(mapped)).toBe(true);
       if (isSome(mapped)) {
         expect(mapped.value).toBe(10);
@@ -80,7 +81,7 @@ describe('Option Type', () => {
     test('chains Some values', () => {
       const option = some(5);
       const chained = andThen(option, x => some(x.toString()));
-      
+
       expect(isSome(chained)).toBe(true);
       if (isSome(chained)) {
         expect(chained.value).toBe('5');
@@ -90,14 +91,14 @@ describe('Option Type', () => {
     test('returns None when chained function returns None', () => {
       const option = some(5);
       const chained = andThen(option, () => none);
-      
+
       expect(isNone(chained)).toBe(true);
     });
 
     test('does not execute function on None', () => {
-      const fn = jest.fn();
+      const fn = vi.fn();
       const chained = andThen(none, fn);
-      
+
       expect(fn).not.toHaveBeenCalled();
       expect(isNone(chained)).toBe(true);
     });
@@ -121,7 +122,7 @@ describe('Option Type', () => {
         some: x => `value: ${x}`,
         none: () => 'no value'
       });
-      
+
       expect(matched).toBe('value: 42');
     });
 
@@ -130,7 +131,7 @@ describe('Option Type', () => {
         some: (x: number) => `value: ${x}`,
         none: () => 'no value'
       });
-      
+
       expect(matched).toBe('no value');
     });
   });
@@ -139,7 +140,7 @@ describe('Option Type', () => {
     test('keeps Some value when predicate is true', () => {
       const option = some(10);
       const filtered = filter(option, x => x > 5);
-      
+
       expect(isSome(filtered)).toBe(true);
       if (isSome(filtered)) {
         expect(filtered.value).toBe(10);
@@ -149,7 +150,7 @@ describe('Option Type', () => {
     test('returns None when predicate is false', () => {
       const option = some(3);
       const filtered = filter(option, x => x > 5);
-      
+
       expect(isNone(filtered)).toBe(true);
     });
 
@@ -163,7 +164,7 @@ describe('Option Type', () => {
     test('combines all Some options', () => {
       const options = [some(1), some(2), some(3)];
       const combined = combine(options);
-      
+
       expect(isSome(combined)).toBe(true);
       if (isSome(combined)) {
         expect(combined.value).toEqual([1, 2, 3]);
@@ -173,7 +174,7 @@ describe('Option Type', () => {
     test('returns None when any option is None', () => {
       const options = [some(1), none, some(3)];
       const combined = combine(options);
-      
+
       expect(isNone(combined)).toBe(true);
     });
   });
